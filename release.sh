@@ -78,7 +78,8 @@ grep -q "NOSLEEP_VERSION=\"${VERSION}\"" nosleep.sh \
     || die "failed to update NOSLEEP_VERSION — check sed pattern"
 
 git add nosleep.sh
-git commit -q -m "chore(release): v${VERSION}"
+# The version may already have been bumped in a merged PR.
+git diff --cached --quiet || git commit -q -m "chore(release): v${VERSION}"
 
 # --- Step 2: tag + push ---
 green "→ tagging v${VERSION} and pushing"

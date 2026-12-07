@@ -8,7 +8,8 @@
 #   1. Downloads nosleep.sh to /usr/local/bin/nosleep
 #   2. Makes it executable
 #   3. Symlinks /usr/local/bin/nsl → nosleep (opt out with --no-shortcut)
-#   4. Optionally writes /etc/sudoers.d/pmset (passwordless pmset)
+#   4. Offers to run `nosleep --setup`, which writes /etc/sudoers.d/pmset
+#      (passwordless pmset; opt out with --no-setup)
 #
 # Every step is reversible: `nosleep --uninstall` undoes everything.
 
@@ -21,9 +22,11 @@ INSTALL_PATH="/usr/local/bin/nosleep"
 SHORTCUT_PATH="/usr/local/bin/nsl"
 
 INSTALL_SHORTCUT=1
+OFFER_SETUP=1
 for arg in "$@"; do
     case "${arg}" in
         --no-shortcut) INSTALL_SHORTCUT=0 ;;
+        --no-setup) OFFER_SETUP=0 ;;
     esac
 done
 
@@ -63,11 +66,11 @@ fi
 
 if [ -w "$(dirname "${INSTALL_PATH}")" ]; then
     mv "${TMP}" "${INSTALL_PATH}"
-    chmod +x "${INSTALL_PATH}"
+    chmod 755 "${INSTALL_PATH}"
 else
     echo "Installing to ${INSTALL_PATH} (requires sudo for /usr/local/bin)..."
     sudo mv "${TMP}" "${INSTALL_PATH}"
-    sudo chmod +x "${INSTALL_PATH}"
+    sudo chmod 755 "${INSTALL_PATH}"
 fi
 ok "Installed ${INSTALL_PATH}"
 
@@ -90,13 +93,40 @@ if [ "${INSTALL_SHORTCUT}" = "1" ]; then
     fi
 fi
 
-if [ -f /etc/sudoers.d/pmset ]; then
-    ok "Passwordless pmset already configured (/etc/sudoers.d/pmset exists)"
+# Test the access itself: the rule file can exist without working for this user.
+passwordless_ok() {
+    if [ "${EUID}" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+        sudo -u "${SUDO_USER}" sudo -k -n /usr/bin/pmset -g
+    else
+        sudo -k -n /usr/bin/pmset -g
+    fi
+}
+
+if passwordless_ok > /dev/null 2>&1 < /dev/null; then
+    ok "Passwordless pmset already configured"
 else
     say ""
-    say "Next: run 'nosleep --setup' to grant passwordless pmset."
-    warn "Without this you'll be prompted for your password every time."
-    warn "Setup writes ONE sudoers line allowing only /usr/bin/pmset — nothing else."
+    say "One-time setup: let nosleep run without asking for your password"
+    echo "  Writes ONE sudoers line allowing only /usr/bin/pmset — nothing else."
+    reply=n
+    # Under `curl | bash`, stdin is this script, so talk to the terminal
+    # directly. With no terminal (CI, agents), skip the question.
+    if [ "${OFFER_SETUP}" = "1" ] && (: < /dev/tty) 2>/dev/null; then
+        printf "Set this up now? [Y/n] " > /dev/tty
+        read -r reply < /dev/tty || reply=n
+    fi
+    case "${reply}" in
+        ""|[Yy]*)
+            if "${INSTALL_PATH}" --setup < /dev/tty; then
+                ok "Passwordless pmset configured"
+            else
+                warn "Setup didn't finish. Run 'nosleep --setup' to try again."
+            fi
+            ;;
+        *)
+            warn "Skipped. nosleep will ask for your password until you run 'nosleep --setup'."
+            ;;
+    esac
 fi
 
 say ""
