@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/tmad4000/nosleep/main/install.sh | 
 brew install tmad4000/nosleep/nosleep && nosleep --setup
 ```
 
-Either path installs the binary to `/usr/local/bin/nosleep`, then runs `nosleep --setup` once to grant passwordless access to `pmset` (and only `pmset`). Fully reversible — `nosleep --uninstall` removes everything.
+Both install `nosleep`, then run a one-time setup (the curl installer asks first; skip with `bash -s -- --no-setup`) to grant passwordless access to `pmset` (and only `pmset`). Fully reversible — `nosleep --uninstall` removes everything.
 
 <details>
 <summary>Manual install</summary>

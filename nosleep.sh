@@ -144,7 +144,8 @@ require_macos() {
 }
 
 setup_sudoers() {
-    local user="${USER:-$(whoami)}"
+    # Under sudo (`curl … | sudo bash`), grant the real user, not root.
+    local user="${SUDO_USER:-${USER:-$(whoami)}}"
     local rule="${user} ALL=(ALL) NOPASSWD: /usr/bin/pmset"
     echo "Installing passwordless sudoers rule for pmset..."
     echo "  Rule: ${rule}"
