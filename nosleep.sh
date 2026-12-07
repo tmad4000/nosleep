@@ -12,7 +12,7 @@
 
 set -e
 
-NOSLEEP_VERSION="1.2.1"
+NOSLEEP_VERSION="1.2.2"
 
 # The pid file stays in /tmp deliberately: macOS clears /tmp at boot, so a
 # stale pid left by a killed timer can't survive a reboot and collide with a
