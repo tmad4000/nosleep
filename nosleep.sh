@@ -130,7 +130,12 @@ require_macos() {
 }
 
 setup_sudoers() {
-    local user="${USER:-$(whoami)}"
+    if [ "${EUID}" -eq 0 ]; then
+        echo "Run 'nosleep --setup' as your regular user so it can verify your access." >&2
+        return 1
+    fi
+    local user
+    user=$(id -un)
     local rule="${user} ALL=(ALL) NOPASSWD: /usr/bin/pmset"
     echo "Installing passwordless sudoers rule for pmset..."
     echo "  Rule: ${rule}"
@@ -138,6 +143,11 @@ setup_sudoers() {
     echo "(You will be prompted for your password once, to write the file.)"
     echo "${rule}" | sudo tee /etc/sudoers.d/pmset > /dev/null
     sudo chmod 0440 /etc/sudoers.d/pmset
+    # Ignore the cached credential from installation and probe without changing settings.
+    if ! sudo -k -n /usr/bin/pmset -g > /dev/null; then
+        echo "Passwordless pmset verification failed. Check that sudo loads /etc/sudoers.d/pmset." >&2
+        return 1
+    fi
     echo "Done. You can now run 'nosleep' without a password prompt."
 }
 
