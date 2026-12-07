@@ -93,8 +93,17 @@ if [ "${INSTALL_SHORTCUT}" = "1" ]; then
     fi
 fi
 
-if [ -f /etc/sudoers.d/pmset ]; then
-    ok "Passwordless pmset already configured (/etc/sudoers.d/pmset exists)"
+# Test the access itself: the rule file can exist without working for this user.
+passwordless_ok() {
+    if [ "${EUID}" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+        sudo -u "${SUDO_USER}" sudo -k -n /usr/bin/pmset -g
+    else
+        sudo -k -n /usr/bin/pmset -g
+    fi
+}
+
+if passwordless_ok > /dev/null 2>&1 < /dev/null; then
+    ok "Passwordless pmset already configured"
 else
     say ""
     say "One-time setup: let nosleep run without asking for your password"

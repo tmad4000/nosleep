@@ -114,6 +114,8 @@ your_username ALL=(ALL) NOPASSWD: /usr/bin/pmset
 
 That grants passwordless access to **only** `pmset` — not "all sudo," just the power-management binary Apple already ships. Everything else still needs your password.
 
+Before reporting success, setup reads the power settings through sudo with prompting disabled and cached credentials ignored. A failed check exits with an error.
+
 The timed mode (`nosleep 2h`) installs a `trap` on `INT`, `TERM` and `HUP`, so Ctrl+C or closing the terminal cleanly re-enables sleep, and the countdown re-enables it when it expires.
 
 **Known limits (be aware before leaving a Mac unattended):**

@@ -143,9 +143,27 @@ require_macos() {
     fi
 }
 
+# Can this user run pmset with no password? Ignores cached sudo credentials and
+# only reads settings. When root, drop to the user first: root never needs one.
+passwordless_ok() {
+    if [ "${EUID}" -eq 0 ]; then
+        sudo -u "${1}" sudo -k -n /usr/bin/pmset -g > /dev/null
+    else
+        sudo -k -n /usr/bin/pmset -g > /dev/null
+    fi
+}
+
 setup_sudoers() {
-    # Under sudo (`curl … | sudo bash`), grant the real user, not root.
-    local user="${SUDO_USER:-${USER:-$(whoami)}}"
+    local user
+    user=$(id -un)
+    # Under sudo (`curl … | sudo bash`), set up the real user, not root.
+    if [ "${EUID}" -eq 0 ]; then
+        user="${SUDO_USER:-root}"
+    fi
+    if [ "${user}" = "root" ]; then
+        echo "Run 'nosleep --setup' as your regular user so it can verify your access." >&2
+        return 1
+    fi
     local rule="${user} ALL=(ALL) NOPASSWD: /usr/bin/pmset"
     echo "Installing passwordless sudoers rule for pmset..."
     echo "  Rule: ${rule}"
@@ -153,6 +171,10 @@ setup_sudoers() {
     echo "(You will be prompted for your password once, to write the file.)"
     echo "${rule}" | sudo tee /etc/sudoers.d/pmset > /dev/null
     sudo chmod 0440 /etc/sudoers.d/pmset
+    if ! passwordless_ok "${user}"; then
+        echo "Passwordless pmset verification failed. Check that sudo loads /etc/sudoers.d/pmset." >&2
+        return 1
+    fi
     echo "Done. You can now run 'nosleep' without a password prompt."
 }
 
