@@ -18,6 +18,7 @@ NOSLEEP_VERSION="1.3.0"
 # stale pid left by a killed timer can't survive a reboot and collide with a
 # reused pid.
 LOCK_FILE="/tmp/.nosleep-$(id -u).pid"
+CAFFEINATE_FILE="/tmp/.nosleep-caffeinate-$(id -u).pid"
 
 # The saved displaysleep value must NOT live in /tmp. pmset settings persist
 # across reboot but /tmp does not, so a reboot used to strand displaysleep=0
@@ -190,6 +191,7 @@ update_self() {
 
 uninstall_self() {
     echo "Re-enabling sleep (in case it was disabled)..."
+    stop_caffeinate
     sudo pmset -a disablesleep 0 2>/dev/null || true
     restore_display 2>/dev/null || true
 
@@ -264,6 +266,26 @@ keep_display_on() {
     echo "Display sleep disabled too — screen will stay on when idle."
 }
 
+# displaysleep 0 doesn't stop the screen saver, which has its own idle timer and
+# can lock the Mac. caffeinate -d covers that. Any arguments are passed through:
+# timed mode adds -w $$ so it can't outlive the timer.
+start_caffeinate() {
+    stop_caffeinate
+    nohup caffeinate -d "$@" < /dev/null > /dev/null 2>&1 &
+    echo $! > "${CAFFEINATE_FILE}"
+}
+
+stop_caffeinate() {
+    [ -f "${CAFFEINATE_FILE}" ] || return 0
+    local pid
+    pid=$(cat "${CAFFEINATE_FILE}" 2>/dev/null) || true
+    rm -f "${CAFFEINATE_FILE}"
+    # Only kill it if that pid is still a caffeinate.
+    case "$(ps -p "${pid:-0}" -o comm= 2>/dev/null)" in
+        *caffeinate) kill "${pid}" 2>/dev/null || true ;;
+    esac
+}
+
 restore_display() {
     local prev
     if [ -f "${DISPLAY_STATE_FILE}" ]; then
@@ -321,6 +343,7 @@ case "${1:-}" in
         sudo pmset -a disablesleep 1
         if [ "${KEEP_DISPLAY}" -eq 1 ]; then
             keep_display_on
+            start_caffeinate
         fi
         echo "Sleep disabled. Options to re-enable:"
         echo "  • 'nosleep off'        — re-enable right now"
@@ -333,6 +356,7 @@ case "${1:-}" in
         echo "Re-enabling sleep..."
         supersede_previous_timer
         rm -f "${LOCK_FILE}" 2>/dev/null || true
+        stop_caffeinate
         sudo pmset -a disablesleep 0
         restore_display
         echo "Sleep re-enabled."
@@ -422,6 +446,7 @@ print_timed_hint
 sudo pmset -a disablesleep 1
 if [ "${KEEP_DISPLAY}" -eq 1 ]; then
     keep_display_on
+    start_caffeinate -w $$
 fi
 echo $$ > "${LOCK_FILE}"
 
@@ -431,6 +456,7 @@ cleanup() {
     sudo pmset -a disablesleep 0
     # Only undo our own change. The no-saved-value fallback belongs to an explicit
     # `nosleep off`; a timer must not overwrite a user's "display never sleeps".
+    stop_caffeinate
     if [ -f "${DISPLAY_STATE_FILE}" ]; then restore_display; fi
     rm -f "${LOCK_FILE}" 2>/dev/null || true
     exit 0
@@ -448,5 +474,6 @@ sleep "${DURATION}"
 
 echo "Time's up. Re-enabling sleep..."
 sudo pmset -a disablesleep 0
+stop_caffeinate
 if [ -f "${DISPLAY_STATE_FILE}" ]; then restore_display; fi
 rm -f "${LOCK_FILE}" 2>/dev/null || true
