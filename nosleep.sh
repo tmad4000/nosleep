@@ -406,7 +406,9 @@ cleanup() {
     echo ""
     echo "Re-enabling sleep..."
     sudo pmset -a disablesleep 0
-    restore_display
+    # Only undo our own change. The no-saved-value fallback belongs to an explicit
+    # `nosleep off`; a timer must not overwrite a user's "display never sleeps".
+    if [ -f "${DISPLAY_STATE_FILE}" ]; then restore_display; fi
     rm -f "${LOCK_FILE}" 2>/dev/null || true
     exit 0
 }
@@ -423,5 +425,5 @@ sleep "${DURATION}"
 
 echo "Time's up. Re-enabling sleep..."
 sudo pmset -a disablesleep 0
-restore_display
+if [ -f "${DISPLAY_STATE_FILE}" ]; then restore_display; fi
 rm -f "${LOCK_FILE}" 2>/dev/null || true
