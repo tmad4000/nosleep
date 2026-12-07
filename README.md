@@ -65,6 +65,7 @@ nosleep 2h           # 2 hours
 nosleep 1h30m        # 1.5 hours
 nosleep 8h           # overnight job
 nosleep 3600         # a bare number is still seconds
+nosleep d            # 30 minutes, and keep the screen on too (also: nosleep 2h d)
 nosleep on           # indefinitely, until you run `nosleep off`
 nosleep off          # re-enable sleep right now
 nosleep status       # show current sleep state
@@ -175,7 +176,7 @@ A: Yes, M1/M2/M3/M4 all use the same `pmset` interface.
 A: Amphetamine is great if you want a GUI. `nosleep` is for people who live in the terminal — one command, scriptable, no app to install, no menu bar icon. Use whichever fits.
 
 **Q: Does this prevent the screen from turning off too?**
-A: Not by default — `disablesleep` affects system sleep, not display sleep. Add `--keep-display` (or `-kd`) to any command if you also want the screen to stay lit: `nosleep 2h --keep-display`. `nosleep off` restores your previous display-sleep timer.
+A: Not by default — `disablesleep` affects system sleep, not display sleep. Add `d` (or `-d`, `--keep-display`) to any command if you also want the screen to stay lit, for example while an agent is using it: `nosleep d`, `nosleep 2h d`, `nosleep on d`. The older `-kd` still works. `nosleep off` restores your previous display-sleep timer.
 
 **Q: What about clamshell mode with an external monitor?**
 A: That already works on macOS by default when connected to power + external display + keyboard. `nosleep` is for the *no-external-monitor* case — i.e. you actually want your closed laptop to keep computing.
