@@ -25,13 +25,13 @@ LOCK_FILE="/tmp/.nosleep-$(id -u).pid"
 STATE_DIR="${XDG_STATE_HOME:-${HOME}/.local/state}/nosleep"
 DISPLAY_STATE_FILE="${STATE_DIR}/displaysleep.val"
 
-# Pull --keep-display / -kd out of the args wherever it appears, leaving the
+# Pull d / -d / --keep-display (kd and -kd are the legacy spellings) out of the args wherever it appears, leaving the
 # rest of the positional args (command, duration) untouched.
 KEEP_DISPLAY=0
 _ARGS=()
 for _arg in "$@"; do
     case "${_arg}" in
-        --keep-display|-kd)
+        d|-d|--keep-display|kd|-kd)
             KEEP_DISPLAY=1
             ;;
         *)
@@ -70,8 +70,8 @@ USAGE:
     nosleep off                   # Re-enable sleep
     nosleep status                # Show current sleep state
 
-    Add --keep-display (or -kd) to any of the above to also stop the
-    DISPLAY from sleeping — e.g. `nosleep on --keep-display`. Without
+    Add d (or -d, --keep-display) to any of the above to also stop the
+    DISPLAY from sleeping — e.g. `nosleep d`, `nosleep 2h d`. Without
     it, the screen still blanks/locks on its normal displaysleep timer
     even though the machine underneath stays awake.
 
@@ -109,8 +109,8 @@ INDEFINITE MODE:
              `--status`, `-s`      → status
 
 DISPLAY SLEEP:
-    --keep-display, -kd   Also disable display sleep (screen stays lit,
-                           won't lock from idle). Works with `on`, `off`,
+    d, -d, --keep-display  Also disable display sleep (screen stays lit
+                           when idle). Works with `on`, `off`,
                            and timed mode. `nosleep off` (with or without
                            the flag) always restores whatever displaysleep
                            value was in effect before you ran `on`.
@@ -226,7 +226,7 @@ show_status() {
     # Report from live pmset, not from whether our state file happens to exist —
     # the file can be absent while the setting is still applied.
     if [ "$(get_displaysleep)" = "0" ]; then
-        echo "Display sleep is currently DISABLED too (screen stays on, won't lock from idle)."
+        echo "Display sleep is currently DISABLED too (screen stays on when idle)."
         if [ -f "${DISPLAY_STATE_FILE}" ]; then
             echo "  'nosleep off' will restore displaysleep to $(cat "${DISPLAY_STATE_FILE}")."
         else
@@ -261,7 +261,7 @@ keep_display_on() {
         echo "${prev}" > "${DISPLAY_STATE_FILE}"
     fi
     sudo pmset -a displaysleep 0
-    echo "Display sleep disabled too — screen will stay on and won't lock from idle."
+    echo "Display sleep disabled too — screen will stay on when idle."
 }
 
 restore_display() {
