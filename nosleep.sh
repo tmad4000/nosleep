@@ -335,7 +335,11 @@ case "${1:-}" in
         exit 0
         ;;
     on|--on|-on|-o)
-        echo "Disabling sleep indefinitely..."
+        if [ "${KEEP_DISPLAY}" -eq 1 ]; then
+            echo "Keeping your Mac and display awake indefinitely."
+        else
+            echo "Disabling sleep indefinitely..."
+        fi
         # Cancel any countdown still running, or it would later fire and
         # re-enable sleep out from under indefinite mode.
         supersede_previous_timer
