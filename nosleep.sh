@@ -336,7 +336,7 @@ case "${1:-}" in
         ;;
     on|--on|-on|-o)
         if [ "${KEEP_DISPLAY}" -eq 1 ]; then
-            echo "Disabling system and display sleep indefinitely (using caffeinate -d)..."
+            echo "Keeping your Mac and display awake indefinitely."
         else
             echo "Disabling sleep indefinitely..."
         fi
