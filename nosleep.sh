@@ -428,10 +428,12 @@ format_duration() {
     fi
 }
 
-# Timed mode is the command people run blind (voice trigger, text expansion,
-# muscle memory), so it prints its own escape hatches the way `on` does —
-# otherwise nothing on screen ever mentions --help or the other durations.
+# People often start a timer by voice or shortcut. Show useful options
+# so they can discover them without running --help first.
 print_timed_hint() {
+    if [ "${KEEP_DISPLAY}" -eq 0 ]; then
+        echo "  • keep display on: '${0##*/} d'"
+    fi
     echo "  • other durations: 'nosleep 2h', 'nosleep 45m', 'nosleep 1h30m'"
     echo "  • stop early:      Ctrl+C, or 'nosleep off' from another shell"
     echo "  • indefinite:      'nosleep on'   ·   all options: 'nosleep --help'"
